@@ -1,0 +1,49 @@
+name: Weekly Radar Refresh
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install isolated MCP extractors from GitHub
+        run: |
+          python -m pip install --upgrade pip pyyaml
+          python -m venv .venv-ats
+          .venv-ats/bin/pip install --no-cache-dir "git+https://github.com/tuan10208-prog/ats-hiring-signals-mcp.git"
+          python -m venv .venv-b2b
+          .venv-b2b/bin/pip install --no-cache-dir "git+https://github.com/tuan10208-prog/b2b-domain-lead-enricher-mcp.git"
+
+      - name: Refresh live ATS and B2B signals
+        run: |
+          python scripts/build_radar.py --live --ats-python .venv-ats/bin/python --b2b-python .venv-b2b/bin/python
+
+      - name: Verify generated datasets and UI assets
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: Commit and push updated data if changed
+        run: |
+          if [ -n "$(git status --porcelain data/ README.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/ README.md
+            git commit -m "chore(data): weekly live refresh of AI startup hiring radar"
+            git push
+          else
+            echo "No changes to radar artifacts."
+          fi

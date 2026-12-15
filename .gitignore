@@ -1,0 +1,9 @@
+.venv/
+.venv-ats/
+.venv-b2b/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.tmp
+.DS_Store
+Thumbs.db

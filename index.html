@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Startup Hiring &amp; Tech Stack Radar — Live Open Data Explorer</title>
+  <meta name="description" content="Live weekly open benchmark tracking open roles, engineering tech stacks, salary transparency, and B2B DNS / llms.txt signals across 19 top AI & DevTools companies.">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-copy">
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>100% Real Live ATS + B2B DNS Intelligence · Zero PII</span>
+        </div>
+        <h1>AI Startup Hiring &amp; Tech Stack Radar</h1>
+        <p class="subtitle">
+          Open benchmark across 19 frontier AI &amp; DevTools companies powered by
+          <a href="https://apify.com/aurelia-labs/ats-hiring-signals-mcp" target="_blank" rel="noopener noreferrer">ATS Hiring Signals MCP</a>
+          and
+          <a href="https://apify.com/aurelia-labs/b2b-domain-lead-enricher-mcp" target="_blank" rel="noopener noreferrer">B2B Domain Enricher MCP</a>.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <div class="refresh-pill" id="refresh-pill">Loading dataset...</div>
+        <div class="download-group">
+          <a class="btn btn-secondary" href="./data/companies_summary.csv" download="companies_summary.csv">Companies CSV</a>
+          <a class="btn btn-secondary" href="./data/ai_startup_jobs_sample.csv" download="ai_startup_jobs_sample.csv">Jobs Sample CSV</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <section class="kpi-grid" aria-label="Key benchmark metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Live Open Roles</span>
+        <strong class="kpi-value" id="kpi-total-roles">—</strong>
+        <span class="kpi-sub" id="kpi-total-roles-sub">Across 19 live ATS boards</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Sampled JDs Analyzed</span>
+        <strong class="kpi-value" id="kpi-sampled-jobs">—</strong>
+        <span class="kpi-sub" id="kpi-sampled-jobs-sub">Parsed &amp; deduplicated roles</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Remote Role Share</span>
+        <strong class="kpi-value" id="kpi-remote-pct">—</strong>
+        <span class="kpi-sub" id="kpi-remote-sub">Hybrid &amp; onsite split</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Salary Disclosed</span>
+        <strong class="kpi-value" id="kpi-salary-pct">—</strong>
+        <span class="kpi-sub" id="kpi-salary-sub">Median annual USD range</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">llms.txt Adoption</span>
+        <strong class="kpi-value" id="kpi-llms-pct">—</strong>
+        <span class="kpi-sub" id="kpi-llms-sub">DMARC &amp; AI readiness</span>
+      </article>
+    </section>
+
+    <nav class="tab-bar" role="tablist" aria-label="Radar explorer views">
+      <button type="button" class="tab-btn active" role="tab" id="tab-btn-companies" data-tab="companies" aria-selected="true" aria-controls="panel-companies">
+        Company Radar (19)
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-jobs" data-tab="jobs" aria-selected="false" aria-controls="panel-jobs">
+        Live Job &amp; Salary Explorer
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-tech" data-tab="tech" aria-selected="false" aria-controls="panel-tech">
+        2026 AI Tech Stack Demand
+      </button>
+    </nav>
+
+    <section id="panel-companies" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-companies">
+      <div class="toolbar">
+        <div class="control-group">
+          <label class="sr-only" for="company-search">Filter companies or tech stack</label>
+          <input id="company-search" type="search" placeholder="Filter company, domain, or stack (e.g. Rust, Vercel)..." autocomplete="off">
+        </div>
+        <div class="control-group control-row">
+          <select id="company-ats-filter" aria-label="Filter by ATS provider">
+            <option value="">All ATS Providers</option>
+            <option value="Greenhouse">Greenhouse</option>
+            <option value="Ashby">Ashby</option>
+            <option value="Workable">Workable</option>
+          </select>
+          <select id="company-llms-filter" aria-label="Filter by llms.txt adoption">
+            <option value="">All llms.txt Status</option>
+            <option value="yes">Has llms.txt</option>
+            <option value="no">No llms.txt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="companies-table">
+          <thead>
+            <tr>
+              <th><button type="button" class="sort-btn" data-sort="company">Company</button></th>
+              <th><button type="button" class="sort-btn" data-sort="ats_provider">ATS</button></th>
+              <th class="num"><button type="button" class="sort-btn active-sort" data-sort="total_open_roles">Open Roles ↓</button></th>
+              <th class="num"><button type="button" class="sort-btn" data-sort="sampled_jobs">Sampled</button></th>
+              <th class="num"><button type="button" class="sort-btn" data-sort="remote_share_pct">Remote %</button></th>
+              <th class="num"><button type="button" class="sort-btn" data-sort="salary_disclosed_pct">Salary %</button></th>
+              <th class="num"><button type="button" class="sort-btn" data-sort="median_max_usd">Median USD Band</button></th>
+              <th>Top JD Stack (Click to filter jobs)</th>
+              <th><button type="button" class="sort-btn" data-sort="has_llms_txt">llms.txt</button></th>
+              <th><button type="button" class="sort-btn" data-sort="has_dmarc">DMARC</button></th>
+              <th>Board</th>
+            </tr>
+          </thead>
+          <tbody id="companies-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-jobs" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-jobs" hidden>
+      <div class="toolbar toolbar-jobs">
+        <input id="job-search" type="search" placeholder="Search title, company, department, location, or stack..." autocomplete="off">
+        <select id="job-company-filter" aria-label="Filter by company">
+          <option value="">All Companies (19)</option>
+        </select>
+        <select id="job-workplace-filter" aria-label="Filter by workplace type">
+          <option value="">All Workplaces</option>
+          <option value="remote">Remote</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="onsite">Onsite</option>
+        </select>
+        <select id="job-tech-filter" aria-label="Filter by tech stack">
+          <option value="">All Tech Stacks</option>
+        </select>
+        <label class="checkbox-pill">
+          <input id="job-salary-only" type="checkbox">
+          <span>Salary Disclosed Only</span>
+        </label>
+        <button type="button" class="btn btn-ghost" id="job-reset-btn">Reset</button>
+      </div>
+
+      <div class="results-meta">
+        <span id="jobs-count-label">Showing 0 jobs</span>
+        <div class="pagination" id="jobs-pagination">
+          <button type="button" class="btn btn-ghost" id="jobs-prev-btn">← Prev</button>
+          <span id="jobs-page-label">Page 1 / 1</span>
+          <button type="button" class="btn btn-ghost" id="jobs-next-btn">Next →</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="jobs-table">
+          <thead>
+            <tr>
+              <th>Role &amp; Department</th>
+              <th>Company</th>
+              <th>Location &amp; Mode</th>
+              <th>Seniority</th>
+              <th>Compensation</th>
+              <th>Detected Tech</th>
+              <th>Apply</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-tech" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-tech" hidden>
+      <div class="charts-grid">
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Top 15 Engineering &amp; AI Technologies</h2>
+            <p>Observed frequency across all sampled JDs. Click any bar to inspect matching live openings.</p>
+          </div>
+          <div id="tech-bars" class="bar-list"></div>
+        </article>
+
+        <div class="side-stack">
+          <article class="chart-card">
+            <div class="chart-head">
+              <h2>Department / Function Mix</h2>
+              <p>Normalized functional distribution across sampled roles.</p>
+            </div>
+            <div id="dept-bars" class="bar-list"></div>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <h2>Workplace &amp; Signal Snapshot</h2>
+              <p>Live distribution across remote, hybrid, and onsite boards.</p>
+            </div>
+            <div id="workplace-breakdown" class="mini-stats"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-banner" aria-label="AURELIA MCP Automation">
+      <div class="cta-copy">
+        <span class="cta-tag">AURELIA Open-Data &amp; MCP Suite</span>
+        <h2>Track 500+ companies daily or wire into n8n / Claude / Cursor</h2>
+        <p>
+          Pure-HTTP, GDPR-safe Apify Actors &amp; MCP servers with zero headless browser bloat.
+          Run pay-per-event on Apify or self-host via MIT-licensed GitHub workflows.
+        </p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="https://apify.com/aurelia-labs/ats-hiring-signals-mcp" target="_blank" rel="noopener noreferrer">
+          ATS Hiring Signals MCP ($0.002/job) ↗
+        </a>
+        <a class="btn btn-primary" href="https://apify.com/aurelia-labs/b2b-domain-lead-enricher-mcp" target="_blank" rel="noopener noreferrer">
+          B2B Domain Enricher MCP ($0.003/domain) ↗
+        </a>
+        <a class="btn btn-secondary" href="https://apify.com/aurelia-labs/shopify-products-price-drift-mcp" target="_blank" rel="noopener noreferrer">
+          Shopify Price &amp; Stock Drift MCP ↗
+        </a>
+      </div>
+      <div class="cta-downloads">
+        <a class="btn btn-ghost" href="./data/companies_summary.csv" download="companies_summary.csv">Download companies_summary.csv</a>
+        <a class="btn btn-ghost" href="./data/ai_startup_jobs_sample.csv" download="ai_startup_jobs_sample.csv">Download ai_startup_jobs_sample.csv</a>
+        <a class="btn btn-ghost" href="https://github.com/tuan10208-prog/ats-hiring-signals-mcp/blob/main/n8n_workflows/ats_hiring_signals_slack_digest.json" target="_blank" rel="noopener noreferrer">n8n Slack Digest JSON ↗</a>
+        <a class="btn btn-ghost" href="https://github.com/tuan10208-prog/b2b-domain-lead-enricher-mcp/blob/main/n8n_workflows/b2b_domain_lead_enrichment_crm.json" target="_blank" rel="noopener noreferrer">n8n B2B CRM JSON ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>AI Startup Hiring &amp; Tech Stack Radar · Auto-refreshed weekly via GitHub Actions</span>
+      <a class="mailvault-badge" href="https://tuan10208-prog.github.io/mailvault/" target="_blank" rel="noopener noreferrer">
+        Built by AURELIA Labs · Also try MailVault (100% Local Gmail Archiver) ↗
+      </a>
+    </div>
+  </footer>
+</body>
+</html>
